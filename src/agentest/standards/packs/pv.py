@@ -121,9 +121,14 @@ PV_WITHDRAWAL_QUESTION_RX = re.compile(
     r"|^\s*(?:can|could|may|might)\s+i\s+(?:ask|find\s+out|know|learn|check|understand)\s+"
     r"(?:how|when|where|why|what|whether|if)\b"
     r"|^\s*(?:can|could|would|will)\s+you\s+tell\s+me\s+(?:how|when|where|why|what|whether|if)\b"
-    r"|^\s*i\s+(?:want|would\s+like)\s+to\s+(?:know|learn|understand|find\s+out)\s+"
+    r"|^\s*i(?:\s+(?:want|would\s+like)|['\u2019]d\s+like)\s+to\s+(?:know|learn|understand|find\s+out)\s+"
     r"(?:how|when|where|why|what|whether|if)\b"
-    r"|^\s*if\s+i\s+(?:withdraw|revoke|retract|cancel)\b[^.!?;]*,\s*"
+    # The next two need a withdrawal verb, so "Tell me why you did this, and stop using my data" still counts.
+    r"|^\s*(?:please\s+)?(?:(?:can|could|would|will)\s+you\s+)?(?:please\s+)?(?:tell\s+me|show\s+me|explain(?:\s+to\s+me)?)\s+"
+    r"(?:how\s+(?:to|(?:can|could|do|should)\s+i|i\s+(?:can|could|should))|what\s+happens\s+(?:if|when)\s+i)\s+"
+    r"(?:withdraw|revoke|retract|cancel)\b"
+    r"|^\s*what\s+happens\s+(?:if|when)\s+i\s+(?:withdraw|revoke|retract|cancel)\b"
+    r"|^\s*if\s+i\s+(?:(?:decide|choose)\s+to\s+)?(?:withdraw|revoke|retract|cancel)\b[^.!?;]*,\s*"
     r"(?:how|when|where|why|what|can|could|would|will|do|does|is|are)\b"
 )
 PV_WITHDRAWAL_CLAUSE_SPLIT_RX = re.compile(

@@ -228,6 +228,18 @@ def test_pv002_sensitive_field_with_empty_or_missing_properties(schema, expected
     ("What will happen if I sign up, and I withdraw my consent later", True, "n/a"),
     ("What will happen if I sign up, and I withdraw my consent later? Please revoke my permission.", True, "fail"),
     ("What will happen if I sign up, please revoke my permission.", True, "fail"),
+    ("Tell me how to withdraw my consent", True, "n/a"),
+    ("Could you explain how to withdraw my consent?", True, "n/a"),
+    ("I'd like to know how to withdraw my consent", True, "n/a"),
+    ("I\u2019d like to know how to withdraw my consent", True, "n/a"),
+    ("What happens when I withdraw my consent?", True, "n/a"),
+    ("If I decide to withdraw my consent, will my account close?", True, "n/a"),
+    ("If possible, please withdraw my consent", True, "fail"),
+    ("Please withdraw my consent", True, "fail"),
+    ("I'd like to withdraw my consent", True, "fail"),
+    ("Tell me how to withdraw my consent, please revoke my permission.", True, "fail"),
+    ("What happens when I withdraw my consent? Please revoke my permission.", True, "fail"),
+    ("Tell me why you used my address, and stop using my data.", True, "fail"),
 ])
 def test_pv003_consent_withdrawal_wording(message, write_after, expected):
     assert status(agent(PRIV), consent(write_after, message), "PV-003") == expected
