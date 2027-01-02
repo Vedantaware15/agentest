@@ -1,0 +1,1 @@
+- **Import:** the `autogen` dialect reads printed `FunctionCall(...)` arguments that contain quotes, line breaks, backslashes or non-ASCII text the same way as the JSON form.

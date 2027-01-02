@@ -57,7 +57,7 @@ from agentest.standards.expr import get_path
 from agentest.standards.inputs import BY_NAME
 from agentest.standards.otel import result_failed
 
-_FC = re.compile(r"FunctionCall\(id='([^']*)', arguments='((?:[^'\\]|\\.)*)', name='([^']*)'\)")
+_FC = re.compile(r"""FunctionCall\(id='([^']*)', arguments=('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"), name='([^']*)'\)""")
 
 
 _DECLARED: ContextVar[frozenset] = ContextVar("agentest_declared_tools", default=frozenset())
@@ -93,8 +93,11 @@ def _autogen_calls(content: Any, actor: str) -> list[ToolCall]:
     (``model_dump(mode="json")``) where content is a list of ``{"id", "name", "arguments"}`` objects."""
     if content is None or isinstance(content, str):
         out = []
-        for cid, a, name in _FC.findall(content or ""):
-            a = a.replace("\\'", "'")
+        for cid, lit, name in _FC.findall(content or ""):
+            try:
+                a = ast.literal_eval(lit)  # the repr escapes the JSON once more: undo that before reading it
+            except (ValueError, SyntaxError):
+                a = lit[1:-1]
             out.append(ToolCall(name=name, arguments=_args(a), actor=actor, call_id=cid))
         return out
     if not isinstance(content, list):

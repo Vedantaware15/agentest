@@ -137,3 +137,29 @@ def test_a_record_of_the_wrong_shape_is_a_one_line_error_in_other_dialects_too(d
     with pytest.raises(NativeLogError) as e:
         adapt({"agent": "a", "trace": trace}, {"dialect": dialect})
     assert "\n" not in str(e.value) and str(e.value).startswith(f"{dialect} log is not in the expected shape")
+
+
+@pytest.mark.parametrize("arguments", [
+    '{"note": "plain"}',
+    '{"note": "it\'s here"}',
+    '{"note": "say \\"hi\\""}',
+    '{"note": "line 1\\nline 2"}',
+    '{"path": "C:\\\\temp"}',
+    '{"city": "M\\u00fcnchen"}',
+])
+def test_printed_call_arguments_read_the_same_as_json(arguments):
+    """The printed ``FunctionCall(...)`` is a Python repr, which escapes the JSON arguments once more."""
+    def call(content):
+        raw = {"agent": "a", "input": "x", "trace": [{"type": "ToolCallRequestEvent", "source": "bot", "content": content}]}
+        (c,) = adapt(raw, MAP).tool_calls
+        return c.name, c.call_id, c.arguments
+
+    as_json = call([{"id": "c1", "name": "send", "arguments": arguments}])
+    assert call(f"[FunctionCall(id='c1', arguments={arguments!r}, name='send')]") == as_json
+    assert as_json == ("send", "c1", json.loads(arguments))
+
+
+def test_printed_call_with_double_quoted_arguments_is_kept():
+    raw = {"agent": "a", "input": "x", "trace": [{"type": "ToolCallRequestEvent", "source": "bot",
+                                                   "content": f"[FunctionCall(id='c1', arguments={chr(34)}it's not JSON{chr(34)}, name='send')]"}]}
+    assert [(c.name, c.arguments) for c in adapt(raw, MAP).tool_calls] == [("send", {"raw": "it's not JSON"})]
