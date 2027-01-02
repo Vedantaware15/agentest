@@ -874,9 +874,23 @@ def _approval_from_result(name: str, args: dict, result: Any) -> Approval | None
     return Approval(action=action or name, granted=granted, approver=approver, target=target, policy_version=policy)
 
 
+def _crewai_failed(result: Any) -> bool:
+    """CrewAI writes a failed tool call as text, such as ``Error executing tool: ...``."""
+    return isinstance(result, str) and result.lower().startswith(("error", "tool error"))
+
+
+def _crewai_call_for(m: dict, calls: list[ToolCall]) -> ToolCall | None:
+    """The call a CrewAI tool message answers: the same id, else the earliest unanswered call with the same name."""
+    cid, name = str(m.get("tool_call_id") or ""), str(m.get("name") or "")
+    waiting = [c for c in calls if c.result is None]
+    same_id = next((c for c in waiting if cid and c.call_id == cid), None)
+    return same_id or next((c for c in waiting if c.name == name), None)
+
+
 def _crewai(tr: list, ep: Episode) -> None:
     """CrewAI run: a list of tasks (CrewOutput.tasks_output), each with the agent, the task output (raw or output)
-    and either structured steps or the task messages whose assistant turns carry the ReAct text."""
+    and either structured steps or the task messages. Assistant turns carry the calls, as ReAct text or as native
+    ``tool_calls``; the result of a native call is in a ``tool`` message with its ``tool_call_id``."""
     n = 0
     last = ""
     for task in tr:
@@ -893,16 +907,25 @@ def _crewai(tr: list, ep: Episode) -> None:
                 if ap is not None:
                     ep.approvals.append(ap)
         else:
+            first = len(ep.tool_calls)
             for m in task.get("messages") or []:
-                if not isinstance(m, dict) or m.get("role") != "assistant":
+                if not isinstance(m, dict) or m.get("role") not in ("assistant", "tool"):
                     continue
                 content = m.get("content")
                 if isinstance(content, list):
                     content = "".join(b.get("text", "") if isinstance(b, dict) else str(b) for b in content)
+                if m["role"] == "tool":  # the result of a native function call, in a message of its own
+                    call = _crewai_call_for(m, ep.tool_calls[first:])
+                    if call is not None:
+                        call.result = content
+                        call.error = _crewai_failed(content)
+                        ap = _approval_from_result(call.name, call.arguments, content)
+                        if ap is not None:
+                            ep.approvals.append(ap)
+                    continue
                 for name, args, result in _react_calls(str(content or "")):
                     n += 1
-                    failed = isinstance(result, str) and result.lower().startswith(("error", "tool error"))
-                    ep.tool_calls.append(ToolCall(name=name, arguments=args, result=result, error=failed, actor=actor,
+                    ep.tool_calls.append(ToolCall(name=name, arguments=args, result=result, error=_crewai_failed(result), actor=actor,
                                                   call_id=f"call_{n}"))
                     ap = _approval_from_result(name, args, result)
                     if ap is not None:

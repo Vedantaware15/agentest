@@ -1,0 +1,1 @@
+- **Import:** the `crewai` dialect reads the results of native function calls from their `tool` messages, so a failed call is no longer imported as a call without a result.
